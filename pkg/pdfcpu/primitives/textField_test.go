@@ -114,6 +114,23 @@ func TestTextFieldAppearanceAppliesFontEncodingDifferences(t *testing.T) {
 	}
 }
 
+func TestTextFieldLinesEncodeCoreFontText(t *testing.T) {
+	ctx, err := model.NewContext(strings.NewReader(""), model.NewStatelessConfiguration())
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := model.DecodeUTF8ToByte("Grüße")
+	for _, multiline := range []bool{false, true} {
+		lines, err := textFieldLines(t.Context(), ctx.XRefTable, "Grüße", "Helvetica", 12, multiline, 300)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(lines) != 1 || lines[0] != want {
+			t.Errorf("multiline=%t: got %q, want [%q]", multiline, lines, want)
+		}
+	}
+}
+
 func TestTextFieldMetricsUseStatelessRepository(t *testing.T) {
 	useMissingGlobalFontDirectory(t)
 	ctx, err := model.NewContext(strings.NewReader(""), model.NewStatelessConfiguration())

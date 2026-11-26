@@ -462,18 +462,26 @@ func textFieldLines(
 	multiline bool,
 	width float64,
 ) ([]string, error) {
-	if font.IsCoreFont(fontName) && utf8.ValidString(s) {
-		s = model.DecodeUTF8ToByte(s)
-	}
 	if multiline {
 		lines, err := xRefTable.WordWrapFloat(c, s, fontName, fontSize, width)
 		if err != nil {
 			return nil, err
 		}
+		for i, line := range lines {
+			lines[i] = coreFontBytes(line, fontName)
+		}
 		return lines, nil
 	}
 	s = strings.ReplaceAll(s, "\\n", "\n")
-	return []string{strings.ReplaceAll(s, "\n", " ")}, nil
+	return []string{coreFontBytes(strings.ReplaceAll(s, "\n", " "), fontName)}, nil
+}
+
+// coreFontBytes encodes UTF-8 text for core fonts after wrapping, which needs runes.
+func coreFontBytes(s, fontName string) string {
+	if font.IsCoreFont(fontName) && utf8.ValidString(s) {
+		return model.DecodeUTF8ToByte(s)
+	}
+	return s
 }
 
 func (tf *TextField) renderN(c context.Context, xRefTable *model.XRefTable) ([]byte, error) {
