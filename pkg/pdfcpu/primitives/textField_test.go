@@ -75,6 +75,55 @@ func TestTextFieldCombEscapesEachCell(t *testing.T) {
 	}
 }
 
+func TestTextFieldAppearanceBorder(t *testing.T) {
+	tests := []struct {
+		name       string
+		border     types.Array
+		color      bool
+		wantBorder string
+	}{
+		{name: "default border", color: true, wantBorder: "0.00 0.00 0.00 RG 1.00 w 0.50 0.50 59.00 19.00 re s"},
+		{name: "explicit border", border: types.NewNumberArray(0, 0, 2), color: true, wantBorder: "0.00 0.00 0.00 RG 2.00 w 1.00 1.00 58.00 18.00 re s"},
+		{name: "zero width", border: types.NewNumberArray(0, 0, 0), color: true},
+		{name: "no border color"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx, err := model.NewContext(strings.NewReader(""), model.NewStatelessConfiguration())
+			if err != nil {
+				t.Fatal(err)
+			}
+			d := types.Dict{"Rect": types.NewNumberArray(0, 0, 60, 20)}
+			if tt.border != nil {
+				d["Border"] = tt.border
+			}
+			if tt.color {
+				d["MK"] = types.Dict{"BC": types.NewNumberArray(0, 0, 0)}
+			}
+			tf, _, err := NewTextField(t.Context(), ctx, d, "Grüße", true, false, 0, nil, types.NewIndirectRef(1, 0), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			tf.Font = &FormFont{Name: "Helvetica", Size: 10, col: &color.Black}
+			tf.fontID = "Helv"
+			content, err := tf.renderN(t.Context(), ctx.XRefTable)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tt.wantBorder != "" && !strings.Contains(string(content), tt.wantBorder) {
+				t.Fatalf("appearance missing border %q: %s", tt.wantBorder, content)
+			}
+			background, _, _ := strings.Cut(string(content), "/Tx BMC")
+			if tt.wantBorder == "" && strings.Contains(background, " RG ") {
+				t.Fatalf("unexpected border: %s", content)
+			}
+			if !strings.Contains(string(content), "("+model.DecodeUTF8ToByte("Grüße")+") Tj") {
+				t.Fatalf("appearance missing text: %s", content)
+			}
+		})
+	}
+}
+
 func TestTextFieldAppearanceAppliesFontEncodingDifferences(t *testing.T) {
 	ctx, err := model.NewContext(strings.NewReader(""), model.NewDefaultConfiguration())
 	if err != nil {

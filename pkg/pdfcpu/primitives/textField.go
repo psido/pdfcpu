@@ -991,7 +991,11 @@ func calcColsFromMK(ctx *model.Context, d types.Dict) (*color.SimpleColor, *colo
 func calcBorderWidth(ctx *model.Context, d types.Dict) (int, error) {
 	o, found := d.Find("Border")
 	if !found {
-		return 0, nil
+		if _, found := d.Find("BS"); found {
+			return 0, nil
+		}
+		// PDF annotations default to a one-point border when Border and BS are absent.
+		return 1, nil
 	}
 	a, err := ctx.DereferenceArray(o)
 	if err != nil {
